@@ -5100,7 +5100,9 @@ function groupDishesIntoSequences(dishes,totalCovers){
     const seqs=[];let current=[];let rawSum=0;
     function closeCurrent(){seqs.push(current);current=[];rawSum=0;}
     dishes.forEach(d=>{
-      if(d.frac===1){
+      // Portion pleine = tous les couverts : séquence à elle seule. Portion pleine PARTIELLE (ex : 3 + 4 = 7 couverts,
+      // deux choix pour un même service) : traitée comme les demi-portions, elle se groupe avec la suivante si le total est exact.
+      if(d.frac===1&&!(totalCovers&&d.base<totalCovers)){
         if(current.length)closeCurrent();
         seqs.push([d]);
         return;
@@ -6084,7 +6086,8 @@ function App(){
         if(dateDebut&&today<dateDebut)return; // pas encore commencé
         if(dateFin&&today>dateFin)return; // date de fin dépassée : plus proposée en Compo (reste dans les archives déjà sauvegardées)
         const compoRole=planningRoleToCompoRole(m.role);
-        if(compoRole)mappable[toCompoId(m.id)]={id:toCompoId(m.id),name:m.name,role:compoRole,gender:m.gender||'m'};
+        const rc=(live&&live.roleChanges)||m.roleChanges;
+        if(compoRole)mappable[toCompoId(m.id)]={id:toCompoId(m.id),name:m.name,role:compoRole,gender:m.gender||'m',promoted:Array.isArray(rc)&&rc.length>0};
       });
       // Tous les ids connus du Planning EN CE MOMENT (archive de la semaine réelle + semaine en direct
       // actuellement affichée, actifs ou non) : permet de retirer un membre Compo déjà marqué
@@ -6105,7 +6108,9 @@ function App(){
       // Changement de statut côté Planning (promotion) : on ne répercute que si le statut Planning a CHANGÉ depuis la dernière synchro
       // (_planRole mémorise le dernier statut Planning vu), donc un statut Compo corrigé à la main n'est jamais écrasé sans raison.
       const toInitPlanRole=team.filter(t=>t._fromPlanning&&mappable[t.id]&&t._planRole===undefined).map(t=>t.id);
-      const toSyncRole=team.filter(t=>t._fromPlanning&&mappable[t.id]&&t._planRole!==undefined&&t._planRole!==mappable[t.id].role).map(t=>t.id);
+      // Cas particulier : personne ayant un changement de statut programmé dans le Planning, dont le rôle Compo est resté sur l'ancien statut
+      // (ex. synchro faite avant l'ajout de cette règle) : le Planning fait foi, on aligne le rôle Compo même si _planRole est déjà à jour.
+      const toSyncRole=team.filter(t=>t._fromPlanning&&mappable[t.id]&&((t._planRole!==undefined&&t._planRole!==mappable[t.id].role)||(mappable[t.id].promoted&&t.role!==mappable[t.id].role))).map(t=>t.id);
       if(toAdd.length===0&&toRemove.length===0&&toRetag.length===0&&toUpdateGender.length===0&&toInitPlanRole.length===0&&toSyncRole.length===0)return;
       let newTeam=team.filter(t=>!toRemove.includes(t.id));
       newTeam=newTeam.map(t=>toRetag.includes(t.id)?{...t,_fromPlanning:true}:t);
