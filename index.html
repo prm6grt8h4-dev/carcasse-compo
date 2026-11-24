@@ -420,7 +420,7 @@ function EmpireRecapBloc({title,bc,rows}){if(!rows.length)return null;return(<di
 
 function buildFluxRows(fluxKey,plMvt,piedMvt,fMvt,cMvt){
   const rows=[];
-  ['petit','gros'].forEach(p=>{const m=piedMvt[p];if(m&&m[fluxKey]>0){const n=m[fluxKey];rows.push(`${n} ${p}${n>1?'s':''} pied${n>1?'s':''}`);}});
+  ['petit','gros'].forEach(p=>{const m=piedMvt[p];if(m&&m[fluxKey]>0){const n=m[fluxKey];rows.push(`${n} ${p==='gros'?'gros':'petit'+(n>1?'s':'')} pied${n>1?'s':''}`);}});
   [100,120,140,180,200].forEach(pl=>{const m=plMvt[pl];if(m&&m[fluxKey]>0){const n=m[fluxKey];rows.push(`${n} plateau${n>1?'x':''} ${PL}${pl}`);}});
   if(fMvt&&fMvt[fluxKey]>0){const n=fMvt[fluxKey];rows.push(`${n} fauteuil${n>1?'s':''}`);}
   if(cMvt&&cMvt[fluxKey]>0){const n=cMvt[fluxKey];rows.push(`${n} cavallino`);}
@@ -517,7 +517,7 @@ function SalleEmpireBlock({tables,services,currentService}){
           const rowsR2S=buildFluxRows('reserveSalle',plMvt,piedMvt,fMvt,cMvt);
           const rowsR2E=buildFluxRows('reserveEmpire',plMvt,piedMvt,fMvt,cMvt);
           const recapRows=[];
-          ['petit','gros'].forEach(p=>{const se=(piedMvt[p]?.salleEmpire||0)+(piedMvt[p]?.reserveEmpire||0);if(se>0)recapRows.push(`${se} ${p}${se>1?'s':''} pied${se>1?'s':''}`)});
+          ['petit','gros'].forEach(p=>{const se=(piedMvt[p]?.salleEmpire||0)+(piedMvt[p]?.reserveEmpire||0);if(se>0)recapRows.push(`${se} ${p==='gros'?'gros':'petit'+(se>1?'s':'')} pied${se>1?'s':''}`)});
           [100,120,140,180,200].forEach(pl=>{const se=(plMvt[pl]?.salleEmpire||0)+(plMvt[pl]?.reserveEmpire||0);if(se>0)recapRows.push(`${se} plateau${se>1?'x':''} ${PL}${pl}`)});
           const fTot=(fMvt.salleEmpire||0)+(fMvt.reserveEmpire||0);if(fTot>0)recapRows.push(`${fTot} fauteuil${fTot>1?'s':''}`);
           const cTot=(cMvt.salleEmpire||0)+(cMvt.reserveEmpire||0);if(cTot>0)recapRows.push(`${cTot} cavallino`);
