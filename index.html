@@ -5955,7 +5955,7 @@ function App(){
   const [planning,setPlanning]=useState(()=>dc(DEFAULT_PLANNING));
   const [menuFicheUrl,setMenuFicheUrl]=useState('');
   const [explicationPdfMeta,setExplicationPdfMeta]=useState(null);
-  const [carcasseUpdatedAt,setCarcasseUpdatedAt]=useState(null); // ISO de la dernière modification Carcasse enregistrée (partagée via app/state)
+  const [carcasseUpdatedAt,setCarcasseUpdatedAt]=useState(null); // ISO du dernier appui sur Sauvegarder (Carcasse), partagé via app/state
   const saveTimerRef=useRef({});
   const planningSaveTimerRef=useRef(null);
   const planningPendingPatchRef=useRef({});
@@ -6006,7 +6006,7 @@ function App(){
       if(p.planning)setPlanning(p.planning);
       if(p.menuFicheUrl!==undefined)setMenuFicheUrl(p.menuFicheUrl);
       if(p.explicationPdfMeta!==undefined)setExplicationPdfMeta(p.explicationPdfMeta);
-      if(p.carcasseUpdatedAt)setCarcasseUpdatedAt(p.carcasseUpdatedAt);
+      if(p.carcasseSavedAt)setCarcasseUpdatedAt(p.carcasseSavedAt);
       hasLoadedStateRef.current=true; // les données réelles sont arrivées : les effets qui pourraient sauvegarder (ex. synchro Planning->Compo) peuvent désormais le faire sans risque d'écraser avec des valeurs par défaut
       setSyncErrorDetail('');
       carcasseLatestStateRef.current=p;
@@ -6150,7 +6150,6 @@ function App(){
           ['terrasseMode.'+curSvc]: ter[curSvc]!==undefined?ter[curSvc]:null,
           ['manual.'+curSvc]: man[curSvc]||null,
           ['compos.'+curSvc]: cps[curSvc]||null,
-          carcasseUpdatedAt: new Date().toISOString(),
         };
         // Date calendaire pour laquelle cette case vient d'être renseignée : permet à la bascule
         // hebdomadaire de savoir à quelle date appartiennent ses données (voir planCarcasseRealign).
@@ -6160,7 +6159,6 @@ function App(){
           if(sd)patch['slotDates.'+curSvc]=dateKey(sd);
         }
         await fb.updateDoc(ref,patch);
-        setCarcasseUpdatedAt(patch.carcasseUpdatedAt);
         delete saveTimerRef.current[curSvc];
         setSyncErrorDetail('');
         setSyncStatus('saved');
@@ -6413,6 +6411,9 @@ function App(){
           savedAt:new Date().toISOString()
         });
       }
+      // Horodatage du dernier appui sur Sauvegarder, partagé via app/state (affiché sous les boutons)
+      const nowIso=new Date().toISOString();
+      try{await fb.setDoc(fb.doc(fb.db,'app','state'),{carcasseSavedAt:nowIso},{merge:true});setCarcasseUpdatedAt(nowIso);}catch(e){console.error(e);}
       setCarcasseSavedAll(true);
       setTimeout(()=>setCarcasseSavedAll(false),2000);
     }catch(e){console.error(e);}
@@ -6511,7 +6512,7 @@ function App(){
           </div>
         </div>
 
-        <div style={{textAlign:'center',fontSize:11,color:'#888',marginBottom:8}}>{'Dernière mise à jour le : '+(carcasseUpdatedAt&&!isNaN(new Date(carcasseUpdatedAt).getTime())?(new Date(carcasseUpdatedAt).toLocaleDateString('fr-FR')+' à '+new Date(carcasseUpdatedAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})):'–')}</div>
+        <div style={{textAlign:'center',fontSize:11,color:'#888',marginBottom:8}}>{'Dernière sauvegarde le : '+(carcasseUpdatedAt&&!isNaN(new Date(carcasseUpdatedAt).getTime())?(new Date(carcasseUpdatedAt).toLocaleDateString('fr-FR')+' à '+new Date(carcasseUpdatedAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})):'–')}</div>
         <div style={{display:'flex',justifyContent:'center',gap:8,marginBottom:12}}>
           <div style={{width:140}}><TotCard label="Pax" bg="#fef3c7"><input type="number" min={0} max={999} placeholder="–" value={man.pax==null?'':man.pax} onChange={e=>saveManual('pax',e.target.value)} disabled={roleLinge} onFocus={e=>e.target.select()} style={{fontSize:26,fontWeight:700,color:'#b45309',border:'none',background:'transparent',width:'100%',textAlign:'center',outline:'none',padding:'8px 4px 4px'}}/></TotCard></div>
           <div style={{width:140}}><TotCard label="Tables" bg="#fef3c7"><input type="number" min={0} max={999} placeholder="–" value={man.tables==null?'':man.tables} onChange={e=>saveManual('tables',e.target.value)} disabled={roleLinge} onFocus={e=>e.target.select()} style={{fontSize:26,fontWeight:700,color:'#b45309',border:'none',background:'transparent',width:'100%',textAlign:'center',outline:'none',padding:'8px 4px 4px'}}/></TotCard></div>
